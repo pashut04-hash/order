@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>פשוט · Pashut</title>
+<style>
+body{margin:0;font:18px/1.6 system-ui,-apple-system,Arial,sans-serif;background:#f3f4f2;color:#1d2320}
+#box{padding:72px 24px;text-align:center;max-width:460px;margin:0 auto}
+#box p{margin:0 0 6px}.en{color:#5c6661;font-size:16px;direction:ltr}
+.sp{width:38px;height:38px;margin:0 auto 20px;border:4px solid #cfd8d2;border-top-color:#1f7a4d;border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sp{animation-duration:4s}}
+.b{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border-radius:12px;border:1px solid #1f7a4d;background:#1f7a4d;color:#fff;font:600 17px system-ui,Arial,sans-serif;text-decoration:none;cursor:pointer}
+.b.s{background:#fff;color:#1f7a4d}
+</style>
+</head>
+<body>
+<div id="box" role="status"></div>
+<script>
+/* דף ההזמנה של "פשוט". אין כאן תפריט ואין פרטי לקוחות: הדף מבקש את הטופס מהבוט ומציג אותו.
+   הפנייה נשלחת בלי עוגיות (credentials:'omit'), ולכן לא משנה לאילו חשבונות Google הטלפון מחובר. */
+(function(){
+  var ID='AKfycbwwiPMwKDnpSMRNZdJPsOWAinhepL8uyLrQ-CmmO6omgft4OkQokK9VdxmaXN3_wVBi';
+  var API='https://script.google.com/macros/s/'+ID+'/exec?web=1';
+  var DIRECT='https://script.google.com/a/~/macros/s/'+ID+'/exec?o=';
+  var WA='https://wa.me/972552664666?text='+encodeURIComponent('היי');
+  var m=/(?:^|[#&?])o=([a-f0-9]{32})(?![a-f0-9])/.exec(location.hash)||/[?&]o=([a-f0-9]{32})(?![a-f0-9])/.exec(location.search);
+  var token=m&&m[1],box=document.getElementById('box');
+  function call(body,ms){
+    var c=window.AbortController?new AbortController():null,t=c&&setTimeout(function(){c.abort();},ms);
+    return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c?c.signal:undefined})
+      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+      .then(function(r){clearTimeout(t);if(!r||r.crash)throw new Error('server');return r;},function(e){clearTimeout(t);throw e;});
+  }
+  function tries(body,ms,n,gap){return call(body,ms).catch(function(e){if(n<=1)throw e;return new Promise(function(ok){setTimeout(ok,gap);}).then(function(){return tries(body,ms,n-1,gap);});});}
+  /* הטופס קורא ל-google.script.run; כאן זה מוחלף בפנייה לאותן פונקציות בבוט. שליחה חוזרת בטוחה: הבוט זוכר את התשובה ולא רושם פעמיים. */
+  function run(ok,bad){
+    ok=ok||function(){};bad=bad||function(){};
+    var go=function(b,ms,n){tries(b,ms,n,3000).then(ok,bad);};
+    return{withSuccessHandler:function(f){return run(f,bad);},withFailureHandler:function(f){return run(ok,f);},
+      submitWebOrder:function(o,p){go({fn:'submit',o:o,p:p},60000,2);},
+      checkCoupon:function(o,c){go({fn:'coupon',o:o,c:c},30000,2);}};
+  }
+  function show(html){box.innerHTML=html;}
+  function load(){
+    if(!token){show('<p>הקישור לא שלם 🙏<br>כתבו לנו <b>היי</b> בוואטסאפ ונשלח קישור חדש.</p><p class="en">This link is incomplete. Send us <b>hi</b> on WhatsApp for a new one.</p><a class="b" href="'+WA+'">WhatsApp</a>');return;}
+    show('<div class="sp"></div><p>התפריט בדרך…</p><p class="en">Loading the menu…</p>');
+    tries({fn:'page',o:token},25000,3,1500).then(function(r){
+      if(!r.html)throw new Error('empty');
+      window.google={script:{run:run()}};
+      var h=/^\s*<!DOCTYPE/i.test(r.html)?r.html:'<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>'+r.html+'</body></html>';
+      h=h.replace(/<head>/i,function(x){return x+'<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">';});
+      document.open();document.write(h);document.close();document.title=r.title||'Pashut';
+    }).catch(function(){
+      show('<p>לא הצלחנו לטעון את התפריט 🙏<br>בדקו את החיבור לאינטרנט ונסו שוב.</p><p class="en">We couldn\'t load the menu. Check your connection and try again.</p><button class="b" id="again">לנסות שוב · Try again</button><a class="b s" href="'+DIRECT+token+'">לפתוח בדרך אחרת · Open another way</a><a class="b s" href="'+WA+'">WhatsApp</a>');
+      document.getElementById('again').onclick=load;
+    });
+  }
+  window.addEventListener('hashchange',function(){location.reload();});
+  load();
+})();
+</script>
+<noscript><div style="padding:24px;text-align:center">כדי להזמין צריך להפעיל JavaScript בדפדפן. · Please enable JavaScript to order.</div></noscript>
+</body>
+</html>
